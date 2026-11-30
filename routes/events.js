@@ -7,7 +7,8 @@ const { auth } = require("../middleware/auth");
 // Routes
 router.get("/", eventController.getEvents);
 router.post("/", auth, eventController.createEvent);
-router.delete("/:id", eventController.deleteEvent);
+router.patch("/:id", auth, eventController.updateEvent);
+router.delete("/:id", auth, eventController.deleteEvent);
 
 // ✅ IMPORTANT: export router (not object)
 module.exports = router;
