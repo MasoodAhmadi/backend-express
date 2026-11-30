@@ -15,6 +15,29 @@ exports.getEvents = async (req, res) => {
     }
 };
 
+
+// Get one event by ID
+exports.getEventById = async (req, res) => {
+    try {
+        await connectDB();
+
+        const event = await Event.findById(req.params.id)
+            .populate("organizer", "name email");
+
+        if (!event) {
+            return res.status(404).json({
+                message: "Event not found"
+            });
+        }
+
+        res.json(event);
+
+    } catch (err) {
+        res.status(400).json({
+            message: err.message
+        });
+    }
+};
 // Admin: Create event
 exports.createEvent = async (req, res) => {
     try {
