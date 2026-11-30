@@ -1,18 +1,13 @@
 const express = require("express");
 const router = express.Router();
 
-const {
-    getEvents,
-    createEvent,
-    updateEvent,
-    deleteEvent,
-} = require("../controllers/eventController");
+const eventController = require("../controllers/eventController");
+const auth = require("../middleware/auth");
 
-const auth = require("../middleware/authMiddleware");
+// Routes
+router.get("/", eventController.getEvents);
+router.post("/", auth, eventController.createEvent);
+router.delete("/:id", eventController.deleteEvent);
 
-router.get("/", getEvents);
-router.post("/", auth, createEvent);
-router.patch("/:id", auth, updateEvent);
-router.delete("/:id", auth, deleteEvent);
-
+// ✅ IMPORTANT: export router (not object)
 module.exports = router;
