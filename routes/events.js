@@ -1,4 +1,3 @@
-
 const express = require("express");
 const router = express.Router();
 
@@ -9,14 +8,11 @@ const {
     deleteEvent,
 } = require("../controllers/eventController");
 
-const authMiddleware = require("../middleware/authMiddleware");
+const auth = require("../middleware/authMiddleware");
 
-// Public route
 router.get("/", getEvents);
-
-// Admin routes
-router.post("/", authMiddleware, createEvent);
-router.patch("/:id", authMiddleware, updateEvent);
-router.delete("/:id", authMiddleware, deleteEvent);
+router.post("/", auth, createEvent);
+router.patch("/:id", auth, updateEvent);
+router.delete("/:id", auth, deleteEvent);
 
 module.exports = router;
