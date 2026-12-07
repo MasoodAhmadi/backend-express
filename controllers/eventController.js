@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const connectDB = require("../lib/db");
 const Event = require("../models/Event");
 
