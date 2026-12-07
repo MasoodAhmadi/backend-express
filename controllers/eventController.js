@@ -39,20 +39,41 @@ exports.getEventById = async (req, res) => {
     }
 };
 // Admin: Create event
+
+// Admin: Create event
 exports.createEvent = async (req, res) => {
     try {
         await connectDB();
+
+        // Check authenticated user
+        if (!req.user || !req.user._id) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required. User not found in request.",
+            });
+        }
 
         const event = await Event.create({
             ...req.body,
             organizer: req.user._id,
         });
 
-        res.status(201).json(event);
+        return res.status(201).json({
+            success: true,
+            message: "Event created successfully",
+            data: event,
+        });
+
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        console.error("Create event error:", err);
+
+        return res.status(400).json({
+            success: false,
+            message: err.message,
+        });
     }
 };
+
 
 // Admin: Update event
 exports.updateEvent = async (req, res) => {
