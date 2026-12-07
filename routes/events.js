@@ -6,7 +6,12 @@ const { auth } = require("../middleware/auth");
 
 // Routes
 router.get("/", eventController.getEvents);
+
+router.get("/tournaments/current", eventController.getCurrentTournaments);
+router.get("/tournaments/past", eventController.getPastTournaments);
+
 router.get("/:id", eventController.getEventById);
+
 router.post("/", eventController.createEvent);
 router.patch("/:id", auth, eventController.updateEvent);
 router.delete("/:id", auth, eventController.deleteEvent);

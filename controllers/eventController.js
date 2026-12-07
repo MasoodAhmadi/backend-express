@@ -105,3 +105,90 @@ exports.deleteEvent = async (req, res) => {
         res.status(500).json({ message: err.message });
     }
 };
+
+
+
+const connectDB = require("../lib/db");
+const Event = require("../models/Event");
+
+const PUBLIC_PLAYER_FIELDS =
+    "name jerseyNumber city role photo age battingStyle bowlingStyle matches runs wickets centuries description status";
+
+// GET CURRENT TOURNAMENTS ACCEPTING REGISTRATIONS
+exports.getCurrentTournaments = async (req, res) => {
+    try {
+        await connectDB();
+
+        const now = new Date();
+
+        const events = await Event.find({
+            eventType: "tournament",
+            registrationStatus: "open",
+            status: { $in: ["upcoming", "ongoing"] },
+            registrationOpensAt: { $lte: now },
+            registrationClosesAt: { $gte: now },
+        })
+            .populate("playerRegistrations.player", PUBLIC_PLAYER_FIELDS)
+            .populate("teamRegistrations.players", PUBLIC_PLAYER_FIELDS)
+            .sort({ year: -1, date: 1 })
+            .lean();
+
+        // Remove private captain contact details from public responses
+        events.forEach((event) => {
+            event.teamRegistrations?.forEach((team) => {
+                delete team.captainEmail;
+                delete team.captainPhone;
+            });
+        });
+
+        return res.status(200).json({
+            success: true,
+            data: events,
+        });
+
+    } catch (error) {
+        console.error("Current tournaments error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+
+// GET COMPLETED TOURNAMENTS
+exports.getPastTournaments = async (req, res) => {
+    try {
+        await connectDB();
+
+        const events = await Event.find({
+            eventType: "tournament",
+            status: "completed",
+        })
+            .populate("playerRegistrations.player", PUBLIC_PLAYER_FIELDS)
+            .populate("teamRegistrations.players", PUBLIC_PLAYER_FIELDS)
+            .sort({ year: -1, date: -1 })
+            .lean();
+
+        events.forEach((event) => {
+            event.teamRegistrations?.forEach((team) => {
+                delete team.captainEmail;
+                delete team.captainPhone;
+            });
+        });
+
+        return res.status(200).json({
+            success: true,
+            data: events,
+        });
+
+    } catch (error) {
+        console.error("Past tournaments error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
