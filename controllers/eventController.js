@@ -126,12 +126,16 @@ exports.getCurrentTournaments = async (req, res) => {
             registrationOpensAt: { $lte: now },
             registrationClosesAt: { $gte: now },
         })
-            .populate("playerRegistrations.player", PUBLIC_PLAYER_FIELDS)
-            .populate("teamRegistrations.players", PUBLIC_PLAYER_FIELDS)
             .sort({ year: -1, date: 1 })
             .lean();
 
+        // Hide private contact information
         events.forEach((event) => {
+            event.playerRegistrations?.forEach((player) => {
+                delete player.email;
+                delete player.phone;
+            });
+
             event.teamRegistrations?.forEach((team) => {
                 delete team.captainEmail;
                 delete team.captainPhone;
@@ -142,11 +146,13 @@ exports.getCurrentTournaments = async (req, res) => {
             success: true,
             data: events,
         });
-    } catch (err) {
-        console.error("Current tournaments error:", err);
+
+    } catch (error) {
+        console.error("Current tournaments error:", error);
+
         return res.status(500).json({
             success: false,
-            message: err.message,
+            message: error.message,
         });
     }
 };
@@ -160,12 +166,15 @@ exports.getPastTournaments = async (req, res) => {
             eventType: "tournament",
             status: "completed",
         })
-            .populate("playerRegistrations.player", PUBLIC_PLAYER_FIELDS)
-            .populate("teamRegistrations.players", PUBLIC_PLAYER_FIELDS)
             .sort({ year: -1, date: -1 })
             .lean();
 
         events.forEach((event) => {
+            event.playerRegistrations?.forEach((player) => {
+                delete player.email;
+                delete player.phone;
+            });
+
             event.teamRegistrations?.forEach((team) => {
                 delete team.captainEmail;
                 delete team.captainPhone;
@@ -176,11 +185,13 @@ exports.getPastTournaments = async (req, res) => {
             success: true,
             data: events,
         });
-    } catch (err) {
-        console.error("Past tournaments error:", err);
+
+    } catch (error) {
+        console.error("Past tournaments error:", error);
+
         return res.status(500).json({
             success: false,
-            message: err.message,
+            message: error.message,
         });
     }
 };
