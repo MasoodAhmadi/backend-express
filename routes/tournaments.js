@@ -24,7 +24,7 @@ router.post("/:id/register/player", registerTournamentPlayer);
 router.post("/:id/register/team", registerTournamentTeam);
 
 // Superadmin creates tournaments
-router.post("/", , createTournament);
+router.post("/", createTournament);
 router.patch("/:id/status", auth, superAdmin, updateTournamentStatus);
 
 module.exports = router;
