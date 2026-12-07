@@ -102,7 +102,8 @@ const eventSchema = new mongoose.Schema(
         organizer: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
-            required: true,
+            required: false,
+            default: null,
         },
         maxParticipants: {
             type: Number,

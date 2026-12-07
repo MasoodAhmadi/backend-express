@@ -41,21 +41,14 @@ exports.getEventById = async (req, res) => {
 // Admin: Create event
 
 // Admin: Create event
+
 exports.createEvent = async (req, res) => {
     try {
         await connectDB();
 
-        // Check authenticated user
-        if (!req.user || !req.user._id) {
-            return res.status(401).json({
-                success: false,
-                message: "Authentication required. User not found in request.",
-            });
-        }
-
         const event = await Event.create({
             ...req.body,
-            organizer: req.user._id,
+            organizer: req.user?._id || null,
         });
 
         return res.status(201).json({
@@ -73,6 +66,7 @@ exports.createEvent = async (req, res) => {
         });
     }
 };
+
 
 
 // Admin: Update event
