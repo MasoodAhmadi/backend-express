@@ -7,6 +7,7 @@ const users = require("../routes/users");
 const events = require('../routes/events');
 const matchRoutes = require("../routes/matches");
 const playerRoutes = require("../routes/players");
+const tournamentRoutes = require("../routes/tournaments");
 const app = express();
 require('dotenv').config();
 
@@ -22,6 +23,7 @@ app.use("/api/users", users);
 app.use("/api/events", events);
 app.use("/api/matches", matchRoutes);
 app.use("/api/players", playerRoutes);
+app.use("/api/tournaments", tournamentRoutes);
 // app.use("/api/posts", posts);
 
 // MongoDB connection (reuse existing connection)
