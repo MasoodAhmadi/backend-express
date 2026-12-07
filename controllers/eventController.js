@@ -287,6 +287,7 @@ exports.registerEventPlayer = async (req, res) => {
     }
 };
 
+
 exports.registerEventTeam = async (req, res) => {
     try {
         await connectDB();
@@ -296,7 +297,6 @@ exports.registerEventTeam = async (req, res) => {
             captainName,
             captainEmail,
             captainPhone,
-            players = [],
         } = req.body;
 
         const event = await Event.findById(req.params.id);
@@ -337,13 +337,6 @@ exports.registerEventTeam = async (req, res) => {
             });
         }
 
-        if (!Array.isArray(players)) {
-            return res.status(400).json({
-                success: false,
-                message: "Players must be provided as an array.",
-            });
-        }
-
         const duplicateTeam = event.teamRegistrations.some(
             (team) =>
                 team.teamName.toLowerCase() ===
@@ -353,7 +346,7 @@ exports.registerEventTeam = async (req, res) => {
         if (duplicateTeam) {
             return res.status(409).json({
                 success: false,
-                message: "This team is already registered for the tournament.",
+                message: "This team is already registered.",
             });
         }
 
@@ -362,23 +355,17 @@ exports.registerEventTeam = async (req, res) => {
             captainName: captainName.trim(),
             captainEmail: captainEmail.trim().toLowerCase(),
             captainPhone: captainPhone.trim(),
-            players: players.map((player) => ({
-                name: player.name?.trim(),
-                role: player.role,
-                jerseyNumber: player.jerseyNumber ?? null,
-            })),
             status: "Pending",
         });
 
         await event.save();
 
-        const registeredTeam =
-            event.teamRegistrations[event.teamRegistrations.length - 1];
-
         return res.status(201).json({
             success: true,
             message: "Team registered successfully.",
-            data: registeredTeam,
+            data: event.teamRegistrations[
+                event.teamRegistrations.length - 1
+            ],
         });
 
     } catch (error) {
@@ -390,6 +377,7 @@ exports.registerEventTeam = async (req, res) => {
         });
     }
 };
+
 
 exports.updateTournamentStatus = async (req, res) => {
     try {
