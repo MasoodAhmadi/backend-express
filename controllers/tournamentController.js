@@ -2,6 +2,7 @@
 const connectDB = require("../lib/db");
 const Tournament = require("../models/Tournament");
 const Player = require("../models/Player");
+const Event = require("../models/Event");
 
 const PUBLIC_PLAYER_FIELDS =
     "name jerseyNumber city role photo age battingStyle bowlingStyle matches runs wickets centuries description status";
@@ -152,8 +153,10 @@ exports.registerTournamentPlayer = async (req, res) => {
             jerseyNumber,
         } = req.body;
 
-        const tournament = await Tournament.findById(req.params.id);
-
+        const tournament = await Event.findOne({
+            _id: req.params.id,
+            eventType: "tournament",
+        });
         if (!tournament) {
             return res.status(404).json({
                 success: false,
@@ -161,10 +164,10 @@ exports.registerTournamentPlayer = async (req, res) => {
             });
         }
 
-        if (tournament.status !== "registration-open") {
+        if (tournament.registrationStatus !== "open") {
             return res.status(400).json({
                 success: false,
-                message: "Registration is not currently open.",
+                message: "Tournament registration is closed.",
             });
         }
 
