@@ -1,24 +1,30 @@
+
 const express = require("express");
 const router = express.Router();
 
 const eventController = require("../controllers/eventController");
 const { auth } = require("../middleware/auth");
 
-// Routes
+// Get events
 router.get("/", eventController.getEvents);
 
+// Tournament listings
 router.get("/tournaments/current", eventController.getCurrentTournaments);
 router.get("/tournaments/past", eventController.getPastTournaments);
 
+// Register players and teams
+router.post("/:id/register/player", eventController.registerEventPlayer);
+router.post("/:id/register/team", eventController.registerEventTeam);
+
+// Update tournament status
+router.patch("/:id/tournament/status", eventController.updateTournamentStatus);
+
+// Get event by ID
 router.get("/:id", eventController.getEventById);
 
+// Create, update and delete events
 router.post("/", eventController.createEvent);
 router.patch("/:id", auth, eventController.updateEvent);
-router.post(
-    "/:id/register/player",
-    eventController.registerEventPlayer
-)
 router.delete("/:id", auth, eventController.deleteEvent);
 
-// ✅ IMPORTANT: export router (not object)
 module.exports = router;

@@ -1,62 +1,75 @@
-const express = require('express');
-const mongoose = require('mongoose');
-const cors = require('cors');
-const serverless = require('serverless-http');
-// const posts = require("./routes/posts");
+
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
+const serverless = require("serverless-http");
+
+require("dotenv").config();
+
 const users = require("../routes/users");
-const events = require('../routes/events');
+const events = require("../routes/events");
 const matchRoutes = require("../routes/matches");
 const playerRoutes = require("../routes/players");
-const tournamentRoutes = require("../routes/tournaments");
+
 const app = express();
-require('dotenv').config();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
 
-// Routes
-app.get('/', (req, res) => {
-    res.json({ message: 'Hello from Vercel Express API!' });
-});
-app.use("/api/users", users);
-app.use("/api/events", events);
-app.use("/api/matches", matchRoutes);
-app.use("/api/players", playerRoutes);
-app.use("/api/tournaments", tournamentRoutes);
-// app.use("/api/posts", posts);
-
-// MongoDB connection (reuse existing connection)
-let isConnected = false;
+// MongoDB connection reuse
+let cachedConnection = null;
 
 async function connectToDatabase() {
-    if (isConnected) {
+    if (cachedConnection && mongoose.connection.readyState === 1) {
         return;
     }
 
+    if (!process.env.MONGO_URI) {
+        throw new Error("MONGO_URI is not configured.");
+    }
+
+    if (!cachedConnection) {
+        cachedConnection = mongoose.connect(process.env.MONGO_URI);
+    }
+
     try {
-        await mongoose.connect(process.env.MONGO_URI, {
-            useNewUrlParser: true,
-            useUnifiedTopology: true
-        });
-        isConnected = true;
-        console.log('MongoDB connected');
-    } catch (err) {
-        console.error('MongoDB connection error:', err);
-        throw err;
+        await cachedConnection;
+    } catch (error) {
+        cachedConnection = null;
+        throw error;
     }
 }
 
-// Wrap all routes with DB connection
+// Connect to database before handling API requests
 app.use(async (req, res, next) => {
     try {
         await connectToDatabase();
         next();
-    } catch (err) {
-        res.status(500).json({ error: 'Database connection failed' });
+    } catch (error) {
+        console.error("MongoDB connection error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Database connection failed.",
+        });
     }
 });
 
-// Export handler
+// Health check
+app.get("/", (req, res) => {
+    res.json({
+        success: true,
+        message: "Shpageeza API is running on Vercel!",
+    });
+});
+
+// API routes
+app.use("/api/users", users);
+app.use("/api/events", events);
+app.use("/api/matches", matchRoutes);
+app.use("/api/players", playerRoutes);
+
+// Export Express app and serverless handler
 module.exports = app;
 module.exports.handler = serverless(app);
