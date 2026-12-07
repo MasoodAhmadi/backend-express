@@ -1,22 +1,26 @@
 const connectDB = require("../lib/db");
 const Event = require("../models/Event");
 
-// Public: Get all events
+const PUBLIC_PLAYER_FIELDS =
+    "name jerseyNumber city role photo age battingStyle bowlingStyle matches runs wickets centuries description status";
+
+// GET ALL EVENTS
 exports.getEvents = async (req, res) => {
     try {
         await connectDB();
+
         const events = await Event.find()
             .populate("organizer", "name email")
             .sort({ date: 1 });
 
-        res.json(events);
+        return res.json(events);
     } catch (err) {
-        res.status(500).json({ message: err.message });
+        console.error("Get events error:", err);
+        return res.status(500).json({ message: err.message });
     }
 };
 
-
-// Get one event by ID
+// GET EVENT BY ID
 exports.getEventById = async (req, res) => {
     try {
         await connectDB();
@@ -26,22 +30,18 @@ exports.getEventById = async (req, res) => {
 
         if (!event) {
             return res.status(404).json({
-                message: "Event not found"
+                message: "Event not found",
             });
         }
 
-        res.json(event);
-
+        return res.json(event);
     } catch (err) {
-        res.status(400).json({
-            message: err.message
-        });
+        console.error("Get event by ID error:", err);
+        return res.status(400).json({ message: err.message });
     }
 };
-// Admin: Create event
 
-// Admin: Create event
-
+// CREATE EVENT
 exports.createEvent = async (req, res) => {
     try {
         await connectDB();
@@ -56,10 +56,8 @@ exports.createEvent = async (req, res) => {
             message: "Event created successfully",
             data: event,
         });
-
     } catch (err) {
         console.error("Create event error:", err);
-
         return res.status(400).json({
             success: false,
             message: err.message,
@@ -67,9 +65,7 @@ exports.createEvent = async (req, res) => {
     }
 };
 
-
-
-// Admin: Update event
+// UPDATE EVENT
 exports.updateEvent = async (req, res) => {
     try {
         await connectDB();
@@ -81,40 +77,41 @@ exports.updateEvent = async (req, res) => {
         );
 
         if (!event) {
-            return res.status(404).json({ message: "Event not found" });
+            return res.status(404).json({
+                message: "Event not found",
+            });
         }
 
-        res.json(event);
+        return res.json(event);
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        console.error("Update event error:", err);
+        return res.status(400).json({ message: err.message });
     }
 };
 
-// Admin: Delete event
+// DELETE EVENT
 exports.deleteEvent = async (req, res) => {
     try {
         await connectDB();
 
         const event = await Event.findByIdAndDelete(req.params.id);
+
         if (!event) {
-            return res.status(404).json({ message: "Event not found" });
+            return res.status(404).json({
+                message: "Event not found",
+            });
         }
 
-        res.json({ message: "Event deleted successfully" });
+        return res.json({
+            message: "Event deleted successfully",
+        });
     } catch (err) {
-        res.status(500).json({ message: err.message });
+        console.error("Delete event error:", err);
+        return res.status(500).json({ message: err.message });
     }
 };
 
-
-
-const connectDB = require("../lib/db");
-const Event = require("../models/Event");
-
-const PUBLIC_PLAYER_FIELDS =
-    "name jerseyNumber city role photo age battingStyle bowlingStyle matches runs wickets centuries description status";
-
-// GET CURRENT TOURNAMENTS ACCEPTING REGISTRATIONS
+// GET CURRENT TOURNAMENTS
 exports.getCurrentTournaments = async (req, res) => {
     try {
         await connectDB();
@@ -133,7 +130,6 @@ exports.getCurrentTournaments = async (req, res) => {
             .sort({ year: -1, date: 1 })
             .lean();
 
-        // Remove private captain contact details from public responses
         events.forEach((event) => {
             event.teamRegistrations?.forEach((team) => {
                 delete team.captainEmail;
@@ -145,19 +141,16 @@ exports.getCurrentTournaments = async (req, res) => {
             success: true,
             data: events,
         });
-
-    } catch (error) {
-        console.error("Current tournaments error:", error);
-
+    } catch (err) {
+        console.error("Current tournaments error:", err);
         return res.status(500).json({
             success: false,
-            message: error.message,
+            message: err.message,
         });
     }
 };
 
-
-// GET COMPLETED TOURNAMENTS
+// GET PAST TOURNAMENTS
 exports.getPastTournaments = async (req, res) => {
     try {
         await connectDB();
@@ -182,13 +175,11 @@ exports.getPastTournaments = async (req, res) => {
             success: true,
             data: events,
         });
-
-    } catch (error) {
-        console.error("Past tournaments error:", error);
-
+    } catch (err) {
+        console.error("Past tournaments error:", err);
         return res.status(500).json({
             success: false,
-            message: error.message,
+            message: err.message,
         });
     }
 };
