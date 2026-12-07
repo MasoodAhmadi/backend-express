@@ -1,12 +1,37 @@
 
 const mongoose = require("mongoose");
 
-// Player registration for cricket tournaments
+// INDIVIDUAL PLAYER REGISTRATION
 const playerRegistrationSchema = new mongoose.Schema({
-    player: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Player",
+    name: {
+        type: String,
         required: true,
+        trim: true,
+    },
+    email: {
+        type: String,
+        required: true,
+        lowercase: true,
+        trim: true,
+    },
+    phone: {
+        type: String,
+        required: true,
+        trim: true,
+    },
+    city: {
+        type: String,
+        required: true,
+        trim: true,
+    },
+    role: {
+        type: String,
+        enum: ["Batter", "Bowler", "All-rounder", "Wicketkeeper"],
+        required: true,
+    },
+    jerseyNumber: {
+        type: Number,
+        default: null,
     },
     status: {
         type: String,
@@ -19,7 +44,24 @@ const playerRegistrationSchema = new mongoose.Schema({
     },
 });
 
-// Team registration for cricket tournaments
+// TEAM PLAYER INFORMATION
+const teamPlayerSchema = new mongoose.Schema({
+    name: {
+        type: String,
+        required: true,
+        trim: true,
+    },
+    role: {
+        type: String,
+        enum: ["Batter", "Bowler", "All-rounder", "Wicketkeeper"],
+    },
+    jerseyNumber: {
+        type: Number,
+        default: null,
+    },
+}, { _id: false });
+
+// TEAM REGISTRATION
 const teamRegistrationSchema = new mongoose.Schema({
     teamName: {
         type: String,
@@ -42,10 +84,10 @@ const teamRegistrationSchema = new mongoose.Schema({
         required: true,
         trim: true,
     },
-    players: [{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Player",
-    }],
+    players: {
+        type: [teamPlayerSchema],
+        default: [],
+    },
     status: {
         type: String,
         enum: ["Pending", "Approved", "Rejected"],
@@ -57,107 +99,133 @@ const teamRegistrationSchema = new mongoose.Schema({
     },
 });
 
-const eventSchema = new mongoose.Schema(
-    {
-        // Common event information
-        title: {
-            type: String,
-            required: [true, "Event title is required"],
-            trim: true,
-        },
-        description: {
-            type: String,
-            required: [true, "Event description is required"],
-        },
-        date: {
-            type: Date,
-            required: [true, "Event date is required"],
-        },
-        endDate: {
-            type: Date,
-        },
-        startTime: {
-            type: String,
-            required: [true, "Start time is required"],
-        },
-        endTime: {
-            type: String,
-            required: [true, "End time is required"],
-        },
-        location: {
-            name: {
-                type: String,
-                required: [true, "Location name is required"],
-            },
-            address: {
-                type: String,
-                required: [true, "Address is required"],
-            },
-            city: {
-                type: String,
-                required: [true, "City is required"],
-                default: "Tampere",
-            },
-        },
-        organizer: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "User",
-            required: false,
-            default: null,
-        },
-        maxParticipants: {
-            type: Number,
-            default: 22,
-        },
-        participants: [{
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "User",
-        }],
-        status: {
-            type: String,
-            enum: ["upcoming", "ongoing", "completed", "cancelled"],
-            default: "upcoming",
-            index: true,
-        },
-        eventType: {
-            type: String,
-            enum: ["match", "training", "tournament", "meeting"],
-            default: "match",
-            index: true,
-        },
-        image: String,
-        isPublic: {
-            type: Boolean,
-            default: true,
-        },
-
-        // Tournament-specific information
-        year: {
-            type: Number,
-        },
-        registrationOpensAt: {
-            type: Date,
-        },
-        registrationClosesAt: {
-            type: Date,
-        },
-        registrationStatus: {
-            type: String,
-            enum: ["open", "closed"],
-            default: "closed",
-        },
-
-        playerRegistrations: [playerRegistrationSchema],
-        teamRegistrations: [teamRegistrationSchema],
+// MAIN EVENT MODEL
+const eventSchema = new mongoose.Schema({
+    // GENERAL EVENT INFORMATION
+    title: {
+        type: String,
+        required: true,
+        trim: true,
     },
-    {
-        timestamps: true,
-    }
-);
+    description: {
+        type: String,
+        required: true,
+    },
 
-// Helpful indexes for tournament and event queries
+    date: {
+        type: Date,
+        required: true,
+    },
+    endDate: {
+        type: Date,
+    },
+
+    startTime: {
+        type: String,
+        required: true,
+    },
+    endTime: {
+        type: String,
+        required: true,
+    },
+
+    location: {
+        name: {
+            type: String,
+            required: true,
+        },
+        address: {
+            type: String,
+            required: true,
+        },
+        city: {
+            type: String,
+            required: true,
+            default: "Kabul",
+        },
+    },
+
+    // ORGANIZER
+    organizer: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: false,
+        default: null,
+    },
+
+    // GENERAL EVENT SETTINGS
+    maxParticipants: {
+        type: Number,
+        default: 22,
+    },
+
+    participants: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+    }],
+
+    status: {
+        type: String,
+        enum: ["upcoming", "ongoing", "completed", "cancelled"],
+        default: "upcoming",
+    },
+
+    eventType: {
+        type: String,
+        enum: ["match", "training", "tournament", "meeting"],
+        default: "match",
+    },
+
+    image: {
+        type: String,
+        default: "",
+    },
+
+    isPublic: {
+        type: Boolean,
+        default: true,
+    },
+
+    // TOURNAMENT INFORMATION
+    year: {
+        type: Number,
+    },
+
+    registrationOpensAt: {
+        type: Date,
+    },
+
+    registrationClosesAt: {
+        type: Date,
+    },
+
+    registrationStatus: {
+        type: String,
+        enum: ["open", "closed"],
+        default: "closed",
+    },
+
+    // EMBEDDED INDIVIDUAL PLAYER REGISTRATIONS
+    playerRegistrations: {
+        type: [playerRegistrationSchema],
+        default: [],
+    },
+
+    // EMBEDDED TEAM REGISTRATIONS
+    teamRegistrations: {
+        type: [teamRegistrationSchema],
+        default: [],
+    },
+
+}, {
+    timestamps: true,
+});
+
+// INDEXES
 eventSchema.index({ eventType: 1, status: 1, date: -1 });
 eventSchema.index({ eventType: 1, year: -1 });
 
+// EXPORT MODEL
 module.exports =
-    mongoose.models.Event || mongoose.model("Event", eventSchema);
+    mongoose.models.Event ||
+    mongoose.model("Event", eventSchema);

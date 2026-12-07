@@ -14,6 +14,10 @@ router.get("/:id", eventController.getEventById);
 
 router.post("/", eventController.createEvent);
 router.patch("/:id", auth, eventController.updateEvent);
+router.post(
+    "/:id/register/player",
+    eventController.registerEventPlayer
+)
 router.delete("/:id", auth, eventController.deleteEvent);
 
 // ✅ IMPORTANT: export router (not object)
