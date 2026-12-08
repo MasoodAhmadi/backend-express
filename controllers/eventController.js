@@ -578,3 +578,56 @@ exports.updateTournamentStatus = async (req, res) => {
         });
     }
 };
+
+exports.updateEventTeamStatus = async (req, res) => {
+    try {
+        await connectDB();
+
+        const { id, teamId } = req.params;
+        const { status } = req.body;
+
+        const allowedStatuses = ["Pending", "Approved", "Rejected"];
+
+        if (!allowedStatuses.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid team status.",
+            });
+        }
+
+        const event = await Event.findById(id);
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Tournament not found.",
+            });
+        }
+
+        const team = event.teamRegistrations.id(teamId);
+
+        if (!team) {
+            return res.status(404).json({
+                success: false,
+                message: "Team not found.",
+            });
+        }
+
+        team.status = status;
+
+        await event.save();
+
+        return res.status(200).json({
+            success: true,
+            message: `Team ${status.toLowerCase()} successfully.`,
+            data: team,
+        });
+    } catch (error) {
+        console.error("Update team status error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update team status.",
+        });
+    }
+};

@@ -37,7 +37,17 @@ router.delete(
     auth,
     superAdmin,
     eventController.deleteEventTeam
+
 );
+
+
+router.patch(
+    "/:id/teams/:teamId/status",
+    auth,
+    superAdmin,
+    eventController.updateEventTeamStatus
+);
+
 // Update tournament status
 router.patch("/:id/tournament/status", eventController.updateTournamentStatus);
 
