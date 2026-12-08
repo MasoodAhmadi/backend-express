@@ -167,6 +167,11 @@ const eventSchema = new mongoose.Schema({
         type: [teamRegistrationSchema],
         default: [],
     },
+    champion: {
+        type: String,
+        trim: true,
+        default: "",
+    },
 }, {
     timestamps: true,
 });
