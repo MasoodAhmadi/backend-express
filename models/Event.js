@@ -141,7 +141,7 @@ const eventSchema = new mongoose.Schema({
     eventType: {
         type: String,
         enum: ["match", "training", "tournament", "meeting"],
-        default: "match",
+        default: "tournament",
     },
     image: {
         type: String,

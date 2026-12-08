@@ -43,14 +43,24 @@ exports.getEventById = async (req, res) => {
 };
 
 // CREATE EVENT
+// CREATE EVENT
 exports.createEvent = async (req, res) => {
     try {
         await connectDB();
 
-        const event = await Event.create({
+        const eventData = {
             ...req.body,
             organizer: req.user?._id || null,
-        });
+        };
+
+        // Automatically complete event when registration is closed.
+        if (eventData.registrationStatus === "closed") {
+            eventData.status = "completed";
+        } else {
+            eventData.status = "upcoming";
+        }
+
+        const event = await Event.create(eventData);
 
         return res.status(201).json({
             success: true,
@@ -59,6 +69,7 @@ exports.createEvent = async (req, res) => {
         });
     } catch (err) {
         console.error("Create event error:", err);
+
         return res.status(400).json({
             success: false,
             message: err.message,
@@ -67,26 +78,44 @@ exports.createEvent = async (req, res) => {
 };
 
 // UPDATE EVENT
+// UPDATE EVENT
 exports.updateEvent = async (req, res) => {
     try {
         await connectDB();
 
-        const event = await Event.findByIdAndUpdate(
-            req.params.id,
-            req.body,
-            { new: true, runValidators: true }
-        );
+        const event = await Event.findById(req.params.id);
 
         if (!event) {
             return res.status(404).json({
+                success: false,
                 message: "Event not found",
             });
         }
 
-        return res.json(event);
+        // Update submitted fields.
+        Object.assign(event, req.body);
+
+        // Automatically synchronize event status.
+        if (event.registrationStatus === "closed") {
+            event.status = "completed";
+        } else if (event.status === "completed") {
+            event.status = "upcoming";
+        }
+
+        await event.save();
+
+        return res.json({
+            success: true,
+            message: "Event updated successfully",
+            data: event,
+        });
     } catch (err) {
         console.error("Update event error:", err);
-        return res.status(400).json({ message: err.message });
+
+        return res.status(400).json({
+            success: false,
+            message: err.message,
+        });
     }
 };
 
@@ -379,54 +408,27 @@ exports.registerEventTeam = async (req, res) => {
 };
 
 
+// UPDATE TOURNAMENT STATUS
 exports.updateTournamentStatus = async (req, res) => {
     try {
         await connectDB();
 
-        const { status, registrationStatus } = req.body;
+        const { registrationStatus } = req.body;
 
-        const allowedStatuses = [
-            "upcoming",
-            "ongoing",
-            "completed",
-            "cancelled",
-        ];
-
-        const allowedRegistrationStatuses = [
-            "open",
-            "closed",
-        ];
-
-        const updates = {};
-
-        if (status !== undefined) {
-            if (!allowedStatuses.includes(status)) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Invalid event status.",
-                });
-            }
-
-            updates.status = status;
-        }
-
-        if (registrationStatus !== undefined) {
-            if (!allowedRegistrationStatuses.includes(registrationStatus)) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Invalid registration status.",
-                });
-            }
-
-            updates.registrationStatus = registrationStatus;
-        }
-
-        if (Object.keys(updates).length === 0) {
+        if (!["open", "closed"].includes(registrationStatus)) {
             return res.status(400).json({
                 success: false,
-                message: "Please provide a status to update.",
+                message: "Invalid registration status.",
             });
         }
+
+        const updates = {
+            registrationStatus,
+            status:
+                registrationStatus === "closed"
+                    ? "completed"
+                    : "upcoming",
+        };
 
         const event = await Event.findOneAndUpdate(
             {
@@ -449,7 +451,7 @@ exports.updateTournamentStatus = async (req, res) => {
 
         return res.json({
             success: true,
-            message: "Tournament status updated successfully.",
+            message: "Tournament registration status updated successfully.",
             data: event,
         });
 
@@ -458,7 +460,7 @@ exports.updateTournamentStatus = async (req, res) => {
 
         return res.status(500).json({
             success: false,
-            message: "Failed to update tournament status.",
+            message: error.message,
         });
     }
 };
