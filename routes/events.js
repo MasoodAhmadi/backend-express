@@ -3,7 +3,7 @@ const express = require("express");
 const router = express.Router();
 
 const eventController = require("../controllers/eventController");
-const { auth } = require("../middleware/auth");
+const { auth, superAdmin } = require("../middleware/auth");
 
 // Get events
 router.get("/", eventController.getEvents);
@@ -15,7 +15,29 @@ router.get("/tournaments/past", eventController.getPastTournaments);
 // Register players and teams
 router.post("/:id/register/player", eventController.registerEventPlayer);
 router.post("/:id/register/team", eventController.registerEventTeam);
+router.post(
+    "/:id/register/team",
+    eventController.registerEventTeam
+);
 
+router.post(
+    "/:id/register/team",
+    eventController.registerEventTeam
+);
+
+router.patch(
+    "/:id/teams/:teamId",
+    auth,
+    superAdmin,
+    eventController.updateEventTeam
+);
+
+router.delete(
+    "/:id/teams/:teamId",
+    auth,
+    superAdmin,
+    eventController.deleteEventTeam
+);
 // Update tournament status
 router.patch("/:id/tournament/status", eventController.updateTournamentStatus);
 

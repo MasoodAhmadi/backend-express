@@ -43,7 +43,6 @@ exports.getEventById = async (req, res) => {
 };
 
 // CREATE EVENT
-// CREATE EVENT
 exports.createEvent = async (req, res) => {
     try {
         await connectDB();
@@ -77,7 +76,6 @@ exports.createEvent = async (req, res) => {
     }
 };
 
-// UPDATE EVENT
 // UPDATE EVENT
 exports.updateEvent = async (req, res) => {
     try {
@@ -407,7 +405,123 @@ exports.registerEventTeam = async (req, res) => {
     }
 };
 
+exports.updateEventTeam = async (req, res) => {
+    try {
+        await connectDB();
 
+        const { teamName, captainName, captainEmail, captainPhone } = req.body;
+
+        const event = await Event.findById(req.params.id);
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Tournament not found.",
+            });
+        }
+
+        if (event.eventType !== "tournament") {
+            return res.status(400).json({
+                success: false,
+                message: "This event is not a tournament.",
+            });
+        }
+
+        const team = event.teamRegistrations.id(req.params.teamId);
+
+        if (!team) {
+            return res.status(404).json({
+                success: false,
+                message: "Team not found.",
+            });
+        }
+
+        if (
+            !teamName?.trim() ||
+            !captainName?.trim() ||
+            !captainEmail?.trim() ||
+            !captainPhone?.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "All team and captain fields are required.",
+            });
+        }
+
+        const duplicateTeam = event.teamRegistrations.some(
+            (item) =>
+                item._id.toString() !== req.params.teamId &&
+                item.teamName.toLowerCase() === teamName.trim().toLowerCase()
+        );
+
+        if (duplicateTeam) {
+            return res.status(409).json({
+                success: false,
+                message: "Another team already has this name.",
+            });
+        }
+
+        team.teamName = teamName.trim();
+        team.captainName = captainName.trim();
+        team.captainEmail = captainEmail.trim().toLowerCase();
+        team.captainPhone = captainPhone.trim();
+
+        await event.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Team updated successfully.",
+            data: team,
+        });
+    } catch (error) {
+        console.error("Update team error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: error.message || "Failed to update team.",
+        });
+    }
+};
+
+exports.deleteEventTeam = async (req, res) => {
+    try {
+        await connectDB();
+
+        const event = await Event.findById(req.params.id);
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Tournament not found.",
+            });
+        }
+
+        const team = event.teamRegistrations.id(req.params.teamId);
+
+        if (!team) {
+            return res.status(404).json({
+                success: false,
+                message: "Team not found.",
+            });
+        }
+
+        team.deleteOne();
+
+        await event.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Team deleted successfully.",
+        });
+    } catch (error) {
+        console.error("Delete team error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: error.message || "Failed to delete team.",
+        });
+    }
+};
 // UPDATE TOURNAMENT STATUS
 exports.updateTournamentStatus = async (req, res) => {
     try {
