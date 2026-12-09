@@ -48,17 +48,19 @@ exports.getAllMatches = async (req, res) => {
         await connectDB();
 
         const matches = await Match.find().sort({
-            createdAt: -1
+            createdAt: -1,
         });
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             count: matches.length,
             data: matches,
         });
 
     } catch (error) {
-        res.status(500).json({
+        console.error("GET ALL MATCHES ERROR:", error);
+
+        return res.status(500).json({
             success: false,
             message: "Failed to fetch matches",
             error: error.message,
