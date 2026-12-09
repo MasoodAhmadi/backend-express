@@ -7,16 +7,7 @@ exports.createMatch = async (req, res) => {
     try {
         await connectDB();
 
-        console.log("Create match request received");
-        console.log("Authenticated user:", req.user);
-        console.log("Match data:", req.body);
-
-        if (!req.body || Object.keys(req.body).length === 0) {
-            return res.status(400).json({
-                success: false,
-                message: "Match data is missing.",
-            });
-        }
+        console.log("Incoming match data:", req.body);
 
         const match = await Match.create(req.body);
 
@@ -26,27 +17,25 @@ exports.createMatch = async (req, res) => {
             data: match,
         });
     } catch (error) {
-        console.error("Create match error:", error);
+        console.error("Create match validation error:", error);
 
         if (error.name === "ValidationError") {
+            const validationErrors = Object.values(error.errors).map((err) => ({
+                field: err.path,
+                message: err.message,
+                value: err.value,
+            }));
+
             return res.status(400).json({
                 success: false,
                 message: "Match validation failed.",
-                error: error.message,
-            });
-        }
-
-        if (error.name === "CastError") {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid match data.",
-                error: error.message,
+                errors: validationErrors,
             });
         }
 
         return res.status(500).json({
             success: false,
-            message: "Failed to create match",
+            message: "Failed to create match.",
             error: error.message,
         });
     }
