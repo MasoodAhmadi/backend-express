@@ -9,15 +9,15 @@ const {
     deleteMatch
 } = require("../controllers/matchController");
 
-const { superAdmin } = require("../middleware/auth");
+const { auth, superAdmin } = require("../middleware/auth");
 
 // GET routes
 router.get("/", getAllMatches);
 router.get("/:id", getSingleMatch);
 
 // ADMIN ONLY routes
-router.post("/", superAdmin, createMatch);
-router.put("/:id", superAdmin, updateMatch);
-router.delete("/:id", superAdmin, deleteMatch);
+router.post("/", auth, superAdmin, createMatch);
+router.put("/:id", auth, superAdmin, updateMatch);
+router.delete("/:id", auth, superAdmin, deleteMatch);
 
 module.exports = router;
