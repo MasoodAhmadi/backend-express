@@ -2,26 +2,56 @@ const connectDB = require("../lib/db");
 const Match = require("../models/Match");
 
 // CREATE MATCH
+
 exports.createMatch = async (req, res) => {
     try {
         await connectDB();
 
+        console.log("Create match request received");
+        console.log("Authenticated user:", req.user);
+        console.log("Match data:", req.body);
+
+        if (!req.body || Object.keys(req.body).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Match data is missing.",
+            });
+        }
+
         const match = await Match.create(req.body);
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
             message: "Match created successfully",
             data: match,
         });
-
     } catch (error) {
-        res.status(500).json({
+        console.error("Create match error:", error);
+
+        if (error.name === "ValidationError") {
+            return res.status(400).json({
+                success: false,
+                message: "Match validation failed.",
+                error: error.message,
+            });
+        }
+
+        if (error.name === "CastError") {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid match data.",
+                error: error.message,
+            });
+        }
+
+        return res.status(500).json({
             success: false,
             message: "Failed to create match",
             error: error.message,
         });
     }
 };
+
 
 // GET ALL MATCHES
 exports.getAllMatches = async (req, res) => {
