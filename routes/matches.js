@@ -16,7 +16,7 @@ router.get("/", getAllMatches);
 router.get("/:id", getSingleMatch);
 
 // ADMIN ONLY routes
-router.post("/", auth, createMatch);
+router.post("/", auth, superAdmin, createMatch);
 router.put("/:id", auth, superAdmin, updateMatch);
 router.delete("/:id", auth, superAdmin, deleteMatch);
 
