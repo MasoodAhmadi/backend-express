@@ -54,6 +54,11 @@ const playerSchema = new mongoose.Schema(
             type: String,
             default: "",
         },
+        photoPublicId: {
+            type: String,
+            default: "",
+        },
+
 
         age: {
             type: Number,

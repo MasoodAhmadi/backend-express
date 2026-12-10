@@ -1,10 +1,10 @@
 const connectDB = require("../lib/db");
 const Player = require("../models/Player");
-
+const cloudinary = require("../config/cloudinary");
 // Fields available to public visitors.
 // Email and phone are deliberately excluded.
 const PUBLIC_FIELDS =
-    "name jerseyNumber city role photo age battingStyle bowlingStyle matches runs wickets centuries description status createdAt";
+    "name jerseyNumber city role photo photoPublicId age battingStyle bowlingStyle matches runs wickets centuries description status createdAt";
 
 // Fields available to superadmin.
 const ADMIN_FIELDS = "+email +phone";
@@ -23,6 +23,8 @@ exports.createPlayer = async (req, res) => {
             city,
             role,
             jerseyNumber,
+            photo = "",
+            photoPublicId = "",
         } = req.body;
 
         // Validate fields
@@ -91,6 +93,8 @@ exports.createPlayer = async (req, res) => {
             city: city.trim(),
             role: role.trim(),
             jerseyNumber: jersey,
+            photo,
+            photoPublicId,
             status: "Pending",
         });
 
@@ -104,6 +108,8 @@ exports.createPlayer = async (req, res) => {
                 role: player.role,
                 jerseyNumber: player.jerseyNumber,
                 status: player.status,
+                photo: player.photo,
+                photoPublicId: player.photoPublicId,
             },
         });
 
@@ -233,6 +239,7 @@ exports.updatePlayer = async (req, res) => {
             "wickets",
             "centuries",
             "description",
+            "photoPublicId",
         ];
 
         const updateData = {};
@@ -339,20 +346,28 @@ exports.deletePlayer = async (req, res) => {
     try {
         await connectDB();
 
-        const deletedPlayer = await Player.findByIdAndDelete(req.params.id);
+        const player = await Player.findById(req.params.id);
 
-        if (!deletedPlayer) {
+        if (!player) {
             return res.status(404).json({
                 success: false,
                 message: "Player not found.",
             });
         }
 
+        if (player.photoPublicId) {
+            await cloudinary.uploader.destroy(player.photoPublicId);
+        }
+
+        await Player.findByIdAndDelete(req.params.id);
+
         return res.status(200).json({
             success: true,
             message: "Player deleted successfully.",
         });
     } catch (error) {
+        console.error("PLAYER DELETE ERROR:", error);
+
         return res.status(500).json({
             success: false,
             message: "Failed to delete player.",
