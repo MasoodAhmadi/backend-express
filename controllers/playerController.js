@@ -342,6 +342,8 @@ exports.updatePlayerStatus = async (req, res) => {
 };
 
 // SUPERADMIN: DELETE PLAYER
+
+// SUPERADMIN: DELETE PLAYER
 exports.deletePlayer = async (req, res) => {
     try {
         await connectDB();
@@ -355,22 +357,38 @@ exports.deletePlayer = async (req, res) => {
             });
         }
 
+        // Delete photo from Cloudinary if available
         if (player.photoPublicId) {
-            await cloudinary.uploader.destroy(player.photoPublicId);
+            try {
+                const result = await cloudinary.uploader.destroy(
+                    player.photoPublicId
+                );
+
+                console.log("Cloudinary deletion result:", result);
+            } catch (cloudinaryError) {
+                console.error(
+                    "CLOUDINARY DELETE ERROR:",
+                    cloudinaryError
+                );
+            }
         }
 
+        // Delete player from MongoDB
         await Player.findByIdAndDelete(req.params.id);
 
         return res.status(200).json({
             success: true,
             message: "Player deleted successfully.",
         });
+
     } catch (error) {
         console.error("PLAYER DELETE ERROR:", error);
 
         return res.status(500).json({
             success: false,
             message: "Failed to delete player.",
+            error: error.message,
         });
     }
 };
+
