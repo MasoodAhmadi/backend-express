@@ -4,7 +4,7 @@ const cloudinary = require("../config/cloudinary");
 // Fields available to public visitors.
 // Email and phone are deliberately excluded.
 const PUBLIC_FIELDS =
-    "name jerseyNumber city role photo photoPublicId age battingStyle bowlingStyle matches runs wickets centuries description status createdAt";
+    "name jerseyNumber phone city role photo photoPublicId age battingStyle bowlingStyle matches runs wickets centuries description status createdAt";
 
 // Fields available to superadmin.
 const ADMIN_FIELDS = "+email +phone";
