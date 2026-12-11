@@ -6,6 +6,7 @@ const eventController = require("../controllers/eventController");
 const { auth, superAdmin } = require("../middleware/auth");
 const uploadPlayerPhoto = require("../middleware/playerPhotoUpload");
 const playerPhotoController = require("../controllers/playerPhotoController");
+const playerPhotoUpload = require("../middleware/playerPhotoUpload");
 
 // Get events
 router.get("/", eventController.getEvents);
@@ -75,6 +76,11 @@ router.delete(
     auth,
     superAdmin,
     playerPhotoController.deletePlayerPhoto
+);
+router.post(
+    "/:id/register/player",
+    playerPhotoUpload.single("photo"),
+    eventController.registerEventPlayer
 );
 
 // Get event by ID

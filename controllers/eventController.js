@@ -294,6 +294,20 @@ exports.registerEventPlayer = async (req, res) => {
             status: "Pending",
         });
 
+        const registration = event.playerRegistrations[
+            event.playerRegistrations.length - 1
+        ];
+
+        if (req.file) {
+            const result = await uploadPlayerPhoto(
+                req.file.buffer,
+                registration._id.toString()
+            );
+
+            // Store the Cloudinary URL on the registration.
+            registration.set("photo", result.secure_url);
+        }
+
         await event.save();
 
         return res.status(201).json({

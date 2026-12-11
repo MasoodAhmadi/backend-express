@@ -42,6 +42,10 @@ const playerRegistrationSchema = new mongoose.Schema({
         type: Date,
         default: Date.now,
     },
+    photo: {
+        type: String,
+        default: "",
+    },
 });
 
 // TEAM REGISTRATION
