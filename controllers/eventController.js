@@ -1,37 +1,46 @@
-const mongoose = require("mongoose");
+
 const connectDB = require("../lib/db");
 const Event = require("../models/Event");
-const uploadPlayerPhoto = require("../utils/uploadPlayerPhoto");
+const cloudinary = require("../config/cloudinary");
 
+// Fields available to public visitors.
+// Email and phone are deliberately excluded.
 const PUBLIC_PLAYER_FIELDS =
     "name jerseyNumber city role photo age battingStyle bowlingStyle matches runs wickets centuries description status";
 
+// SANITIZE PUBLIC TOURNAMENT DATA
 const sanitizePublicPlayers = (events) => {
     return events.map((event) => {
-        event.playerRegistrations = event.playerRegistrations.map((player) => {
-            const publicPlayer = {};
+        event.playerRegistrations = (event.playerRegistrations || []).map(
+            (player) => {
+                const publicPlayer = {};
 
-            PUBLIC_PLAYER_FIELDS.split(" ").forEach((field) => {
-                if (player[field] !== undefined) {
-                    publicPlayer[field] = player[field];
-                }
-            });
+                PUBLIC_PLAYER_FIELDS.split(" ").forEach((field) => {
+                    if (player[field] !== undefined) {
+                        publicPlayer[field] = player[field];
+                    }
+                });
 
-            return publicPlayer;
-        });
+                return publicPlayer;
+            }
+        );
 
-        event.teamRegistrations = event.teamRegistrations.map((team) => {
-            const publicTeam = { ...team };
+        event.teamRegistrations = (event.teamRegistrations || []).map(
+            (team) => {
+                const publicTeam = { ...team };
 
-            delete publicTeam.captainEmail;
-            delete publicTeam.captainPhone;
+                delete publicTeam.captainEmail;
+                delete publicTeam.captainPhone;
 
-            return publicTeam;
-        });
+                return publicTeam;
+            }
+        );
 
         return event;
     });
 };
+
+
 // GET ALL EVENTS
 exports.getEvents = async (req, res) => {
     try {
@@ -44,9 +53,13 @@ exports.getEvents = async (req, res) => {
         return res.json(events);
     } catch (err) {
         console.error("Get events error:", err);
-        return res.status(500).json({ message: err.message });
+
+        return res.status(500).json({
+            message: err.message,
+        });
     }
 };
+
 
 // GET EVENT BY ID
 exports.getEventById = async (req, res) => {
@@ -65,9 +78,13 @@ exports.getEventById = async (req, res) => {
         return res.json(event);
     } catch (err) {
         console.error("Get event by ID error:", err);
-        return res.status(400).json({ message: err.message });
+
+        return res.status(400).json({
+            message: err.message,
+        });
     }
 };
+
 
 // CREATE EVENT
 exports.createEvent = async (req, res) => {
@@ -79,7 +96,6 @@ exports.createEvent = async (req, res) => {
             organizer: req.user?._id || null,
         };
 
-        // Automatically complete event when registration is closed.
         if (eventData.registrationStatus === "closed") {
             eventData.status = "completed";
         } else {
@@ -103,6 +119,7 @@ exports.createEvent = async (req, res) => {
     }
 };
 
+
 // UPDATE EVENT
 exports.updateEvent = async (req, res) => {
     try {
@@ -117,10 +134,8 @@ exports.updateEvent = async (req, res) => {
             });
         }
 
-        // Update submitted fields.
         Object.assign(event, req.body);
 
-        // Automatically synchronize event status.
         if (event.registrationStatus === "closed") {
             event.status = "completed";
         } else if (event.status === "completed") {
@@ -144,6 +159,7 @@ exports.updateEvent = async (req, res) => {
     }
 };
 
+
 // DELETE EVENT
 exports.deleteEvent = async (req, res) => {
     try {
@@ -163,9 +179,13 @@ exports.deleteEvent = async (req, res) => {
         });
     } catch (err) {
         console.error("Delete event error:", err);
-        return res.status(500).json({ message: err.message });
+
+        return res.status(500).json({
+            message: err.message,
+        });
     }
 };
+
 
 // GET CURRENT TOURNAMENTS
 exports.getCurrentTournaments = async (req, res) => {
@@ -184,15 +204,12 @@ exports.getCurrentTournaments = async (req, res) => {
             .sort({ year: -1, date: 1 })
             .lean();
 
-        // Hide private contact information
         const publicEvents = sanitizePublicPlayers(events);
 
         return res.status(200).json({
             success: true,
             data: publicEvents,
         });
-
-
     } catch (error) {
         console.error("Current tournaments error:", error);
 
@@ -202,6 +219,7 @@ exports.getCurrentTournaments = async (req, res) => {
         });
     }
 };
+
 
 // GET PAST TOURNAMENTS
 exports.getPastTournaments = async (req, res) => {
@@ -221,7 +239,6 @@ exports.getPastTournaments = async (req, res) => {
             success: true,
             data: publicEvents,
         });
-
     } catch (error) {
         console.error("Past tournaments error:", error);
 
@@ -233,7 +250,10 @@ exports.getPastTournaments = async (req, res) => {
 };
 
 
+// REGISTER TOURNAMENT PLAYER
 exports.registerEventPlayer = async (req, res) => {
+    let uploadedPhotoPublicId = "";
+
     try {
         await connectDB();
 
@@ -246,117 +266,176 @@ exports.registerEventPlayer = async (req, res) => {
             city,
             role,
             jerseyNumber,
-        } = req.body || {};
+        } = req.body;
 
-        // Validate tournament ID
-        if (!mongoose.Types.ObjectId.isValid(id)) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid tournament ID",
-            });
-        }
-
-        // Validate required player details
+        // Validate required fields.
         if (
             !name?.trim() ||
             !email?.trim() ||
             !phone?.trim() ||
             !city?.trim() ||
-            !role?.trim()
+            !role?.trim() ||
+            jerseyNumber === undefined ||
+            jerseyNumber === null ||
+            jerseyNumber === ""
         ) {
             return res.status(400).json({
                 success: false,
-                message: "Please provide all required player details",
+                message: "All six registration fields are required.",
             });
         }
 
-        const event = await Event.findById(id);
+        const jersey = Number(jerseyNumber);
 
-        if (!event || event.eventType !== "tournament") {
-            return res.status(404).json({
-                success: false,
-                message: "Tournament not found",
-            });
-        }
-
-        // Check registration status
-        if (
-            event.status === "completed" ||
-            event.status === "cancelled" ||
-            event.registrationStatus !== "open"
-        ) {
+        if (!Number.isInteger(jersey) || jersey < 0) {
             return res.status(400).json({
                 success: false,
-                message: "Tournament registration is closed",
+                message: "Invalid jersey number.",
             });
         }
 
         const normalizedEmail = email.trim().toLowerCase();
 
-        // Prevent duplicate registration
-        const alreadyRegistered = event.playerRegistrations.some(
-            (player) => player.email === normalizedEmail
-        );
+        const event = await Event.findById(id);
 
-        if (alreadyRegistered) {
-            return res.status(409).json({
+        if (!event) {
+            return res.status(404).json({
                 success: false,
-                message: "This player is already registered for this tournament",
+                message: "Tournament not found.",
             });
         }
 
-        // Create player registration
+        if (event.eventType !== "tournament") {
+            return res.status(400).json({
+                success: false,
+                message: "This event is not a tournament.",
+            });
+        }
+
+        // Check tournament registration status.
+        const now = new Date();
+
+        if (
+            event.registrationStatus !== "open" ||
+            ["completed", "cancelled"].includes(event.status)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Player registration is not currently open.",
+            });
+        }
+
+        if (
+            (event.registrationOpensAt &&
+                now < new Date(event.registrationOpensAt)) ||
+            (event.registrationClosesAt &&
+                now > new Date(event.registrationClosesAt))
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Player registration is outside the registration period.",
+            });
+        }
+
+        // Check duplicate email within this tournament.
+        const existingRegistration = event.playerRegistrations.find(
+            (player) =>
+                player.email?.toLowerCase() === normalizedEmail
+        );
+
+        if (existingRegistration) {
+            return res.status(409).json({
+                success: false,
+                message: "This player is already registered for this tournament.",
+            });
+        }
+
+        let photo = "";
+        let photoPublicId = "";
+
+        // Upload the selected photo directly to Cloudinary.
+        if (req.file) {
+            const base64Image = req.file.buffer.toString("base64");
+
+            const dataUri =
+                `data:${req.file.mimetype};base64,${base64Image}`;
+
+            const uploadResult = await cloudinary.uploader.upload(
+                dataUri,
+                {
+                    folder: "shpageeza/tournament-players",
+                    resource_type: "image",
+                }
+            );
+
+            photo = uploadResult.secure_url;
+            photoPublicId = uploadResult.public_id;
+            uploadedPhotoPublicId = uploadResult.public_id;
+        }
+
+        // Save player registration.
         event.playerRegistrations.push({
             name: name.trim(),
             email: normalizedEmail,
             phone: phone.trim(),
             city: city.trim(),
             role: role.trim(),
-            jerseyNumber:
-                jerseyNumber === "" || jerseyNumber == null
-                    ? null
-                    : Number(jerseyNumber),
+            jerseyNumber: jersey,
             status: "Pending",
-            photo: "",
+            photo,
+            photoPublicId,
         });
+
+        await event.save();
 
         const registration =
             event.playerRegistrations[
             event.playerRegistrations.length - 1
             ];
 
-        // Save registration first to ensure it exists
-        await event.save();
-
-        // Upload photo only when player selects one
-        if (req.file) {
-            const uploadResult = await uploadPlayerPhoto(
-                req.file.buffer,
-                registration._id.toString()
-            );
-
-            registration.photo = uploadResult.secure_url;
-
-            await event.save();
-        }
-
         return res.status(201).json({
             success: true,
-            message: "Player registered successfully",
+            message: "Registration submitted successfully. Waiting for approval.",
             data: registration,
         });
 
     } catch (error) {
-        console.error("Player registration error:", error);
+        console.error("TOURNAMENT PLAYER REGISTRATION ERROR:", error);
+
+        // Remove uploaded image if database saving failed.
+        if (uploadedPhotoPublicId) {
+            try {
+                await cloudinary.uploader.destroy(uploadedPhotoPublicId);
+            } catch (deleteError) {
+                console.error(
+                    "Cloudinary cleanup error:",
+                    deleteError.message
+                );
+            }
+        }
+
+        if (error.name === "ValidationError") {
+            return res.status(400).json({
+                success: false,
+                message: "Player registration validation failed.",
+                errors: Object.fromEntries(
+                    Object.entries(error.errors).map(([key, value]) => [
+                        key,
+                        value.message,
+                    ])
+                ),
+            });
+        }
 
         return res.status(500).json({
             success: false,
-            message: error.message || "Player registration failed",
+            message: error.message || "Failed to register tournament player.",
         });
     }
 };
 
 
+// REGISTER TOURNAMENT TEAM
 exports.registerEventTeam = async (req, res) => {
     try {
         await connectDB();
@@ -436,7 +515,6 @@ exports.registerEventTeam = async (req, res) => {
                 event.teamRegistrations.length - 1
             ],
         });
-
     } catch (error) {
         console.error("Event team registration error:", error);
 
@@ -447,11 +525,18 @@ exports.registerEventTeam = async (req, res) => {
     }
 };
 
+
+// UPDATE TOURNAMENT TEAM
 exports.updateEventTeam = async (req, res) => {
     try {
         await connectDB();
 
-        const { teamName, captainName, captainEmail, captainPhone } = req.body;
+        const {
+            teamName,
+            captainName,
+            captainEmail,
+            captainPhone,
+        } = req.body;
 
         const event = await Event.findById(req.params.id);
 
@@ -525,6 +610,8 @@ exports.updateEventTeam = async (req, res) => {
     }
 };
 
+
+// DELETE TOURNAMENT TEAM
 exports.deleteEventTeam = async (req, res) => {
     try {
         await connectDB();
@@ -564,6 +651,8 @@ exports.deleteEventTeam = async (req, res) => {
         });
     }
 };
+
+
 // UPDATE TOURNAMENT STATUS
 exports.updateTournamentStatus = async (req, res) => {
     try {
@@ -610,7 +699,6 @@ exports.updateTournamentStatus = async (req, res) => {
             message: "Tournament registration status updated successfully.",
             data: event,
         });
-
     } catch (error) {
         console.error("Update tournament status error:", error);
 
@@ -621,6 +709,8 @@ exports.updateTournamentStatus = async (req, res) => {
     }
 };
 
+
+// UPDATE TEAM STATUS
 exports.updateEventTeamStatus = async (req, res) => {
     try {
         await connectDB();

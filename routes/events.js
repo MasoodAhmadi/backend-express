@@ -6,24 +6,81 @@ const eventController = require("../controllers/eventController");
 const { auth, superAdmin } = require("../middleware/auth");
 const playerPhotoUpload = require("../middleware/playerPhotoUpload");
 
-// Get events
+// ==========================================
+// EVENT ROUTES
+// ==========================================
+
+// Get all events
 router.get("/", eventController.getEvents);
 
-// Tournament listings
-router.get("/tournaments/current", eventController.getCurrentTournaments);
-router.get("/tournaments/past", eventController.getPastTournaments);
+// Get event by ID
+router.get("/:id", eventController.getEventById);
 
-// Register players with optional photo upload
+// Create event
+router.post("/", eventController.createEvent);
+
+// Update event
+router.patch(
+    "/:id",
+    auth,
+    eventController.updateEvent
+);
+
+// Delete event
+router.delete(
+    "/:id",
+    auth,
+    superAdmin,
+    eventController.deleteEvent
+);
+
+
+// ==========================================
+// TOURNAMENT ROUTES
+// ==========================================
+
+// Get current tournaments
+router.get(
+    "/tournaments/current",
+    eventController.getCurrentTournaments
+);
+
+// Get past tournaments
+router.get(
+    "/tournaments/past",
+    eventController.getPastTournaments
+);
+
+// Update tournament registration status
+router.patch(
+    "/:id/tournament/status",
+    eventController.updateTournamentStatus
+);
+
+
+// ==========================================
+// TOURNAMENT PLAYER REGISTRATION
+// ==========================================
+
+// Register player with optional photo
 router.post(
     "/:id/register/player",
     playerPhotoUpload.single("photo"),
     eventController.registerEventPlayer
 );
 
-// Register teams
-router.post("/:id/register/team", eventController.registerEventTeam);
 
-// Manage registered teams
+// ==========================================
+// TOURNAMENT TEAM REGISTRATION
+// ==========================================
+
+// Register team
+router.post(
+    "/:id/register/team",
+    eventController.registerEventTeam
+);
+
+// Update registered team
 router.patch(
     "/:id/teams/:teamId",
     auth,
@@ -31,6 +88,7 @@ router.patch(
     eventController.updateEventTeam
 );
 
+// Delete registered team
 router.delete(
     "/:id/teams/:teamId",
     auth,
@@ -38,36 +96,12 @@ router.delete(
     eventController.deleteEventTeam
 );
 
+// Approve or reject registered team
 router.patch(
     "/:id/teams/:teamId/status",
     auth,
     superAdmin,
     eventController.updateEventTeamStatus
-);
-
-// Update tournament status
-router.patch(
-    "/:id/tournament/status",
-    eventController.updateTournamentStatus
-);
-
-// Get event by ID
-router.get("/:id", eventController.getEventById);
-
-// Create, update and delete events
-router.post("/", eventController.createEvent);
-
-router.patch(
-    "/:id",
-    auth,
-    eventController.updateEvent
-);
-
-router.delete(
-    "/:id",
-    auth,
-    superAdmin,
-    eventController.deleteEvent
 );
 
 module.exports = router;
