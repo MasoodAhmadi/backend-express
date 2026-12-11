@@ -251,9 +251,8 @@ exports.getPastTournaments = async (req, res) => {
 
 
 // REGISTER TOURNAMENT PLAYER
-exports.registerEventPlayer = async (req, res) => {
-    let uploadedPhotoPublicId = "";
 
+exports.registerEventPlayer = async (req, res) => {
     try {
         await connectDB();
 
@@ -266,6 +265,8 @@ exports.registerEventPlayer = async (req, res) => {
             city,
             role,
             jerseyNumber,
+            photo = "",
+            photoPublicId = "",
         } = req.body;
 
         // Validate required fields.
@@ -285,6 +286,22 @@ exports.registerEventPlayer = async (req, res) => {
             });
         }
 
+        // Validate player role.
+        const validRoles = [
+            "Batter",
+            "Bowler",
+            "All-rounder",
+            "Wicketkeeper",
+        ];
+
+        if (!validRoles.includes(role.trim())) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid player role.",
+            });
+        }
+
+        // Validate jersey number.
         const jersey = Number(jerseyNumber);
 
         if (!Number.isInteger(jersey) || jersey < 0) {
@@ -295,7 +312,9 @@ exports.registerEventPlayer = async (req, res) => {
         }
 
         const normalizedEmail = email.trim().toLowerCase();
+        const normalizedPhone = phone.trim();
 
+        // Find tournament.
         const event = await Event.findById(id);
 
         if (!event) {
@@ -312,7 +331,7 @@ exports.registerEventPlayer = async (req, res) => {
             });
         }
 
-        // Check tournament registration status.
+        // Check registration status.
         const now = new Date();
 
         if (
@@ -337,53 +356,31 @@ exports.registerEventPlayer = async (req, res) => {
             });
         }
 
-        // Check duplicate email within this tournament.
+        // Check duplicate email or phone in this tournament.
         const existingRegistration = event.playerRegistrations.find(
             (player) =>
-                player.email?.toLowerCase() === normalizedEmail
+                player.email?.toLowerCase() === normalizedEmail ||
+                player.phone === normalizedPhone
         );
 
         if (existingRegistration) {
             return res.status(409).json({
                 success: false,
-                message: "This player is already registered for this tournament.",
+                message: "This email or phone number is already registered for this tournament.",
             });
-        }
-
-        let photo = "";
-        let photoPublicId = "";
-
-        // Upload the selected photo directly to Cloudinary.
-        if (req.file) {
-            const base64Image = req.file.buffer.toString("base64");
-
-            const dataUri =
-                `data:${req.file.mimetype};base64,${base64Image}`;
-
-            const uploadResult = await cloudinary.uploader.upload(
-                dataUri,
-                {
-                    folder: "shpageeza/tournament-players",
-                    resource_type: "image",
-                }
-            );
-
-            photo = uploadResult.secure_url;
-            photoPublicId = uploadResult.public_id;
-            uploadedPhotoPublicId = uploadResult.public_id;
         }
 
         // Save player registration.
         event.playerRegistrations.push({
             name: name.trim(),
             email: normalizedEmail,
-            phone: phone.trim(),
+            phone: normalizedPhone,
             city: city.trim(),
             role: role.trim(),
             jerseyNumber: jersey,
+            photo: photo || "",
+            photoPublicId: photoPublicId || "",
             status: "Pending",
-            photo,
-            photoPublicId,
         });
 
         await event.save();
@@ -402,16 +399,11 @@ exports.registerEventPlayer = async (req, res) => {
     } catch (error) {
         console.error("TOURNAMENT PLAYER REGISTRATION ERROR:", error);
 
-        // Remove uploaded image if database saving failed.
-        if (uploadedPhotoPublicId) {
-            try {
-                await cloudinary.uploader.destroy(uploadedPhotoPublicId);
-            } catch (deleteError) {
-                console.error(
-                    "Cloudinary cleanup error:",
-                    deleteError.message
-                );
-            }
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "Email or phone number already exists.",
+            });
         }
 
         if (error.name === "ValidationError") {
@@ -433,6 +425,7 @@ exports.registerEventPlayer = async (req, res) => {
         });
     }
 };
+
 
 
 // REGISTER TOURNAMENT TEAM
