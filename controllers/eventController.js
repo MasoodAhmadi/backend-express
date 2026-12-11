@@ -6,6 +6,32 @@ const uploadPlayerPhoto = require("../utils/uploadPlayerPhoto");
 const PUBLIC_PLAYER_FIELDS =
     "name jerseyNumber city role photo age battingStyle bowlingStyle matches runs wickets centuries description status";
 
+const sanitizePublicPlayers = (events) => {
+    return events.map((event) => {
+        event.playerRegistrations = event.playerRegistrations.map((player) => {
+            const publicPlayer = {};
+
+            PUBLIC_PLAYER_FIELDS.split(" ").forEach((field) => {
+                if (player[field] !== undefined) {
+                    publicPlayer[field] = player[field];
+                }
+            });
+
+            return publicPlayer;
+        });
+
+        event.teamRegistrations = event.teamRegistrations.map((team) => {
+            const publicTeam = { ...team };
+
+            delete publicTeam.captainEmail;
+            delete publicTeam.captainPhone;
+
+            return publicTeam;
+        });
+
+        return event;
+    });
+};
 // GET ALL EVENTS
 exports.getEvents = async (req, res) => {
     try {
@@ -158,22 +184,13 @@ exports.getCurrentTournaments = async (req, res) => {
             .lean();
 
         // Hide private contact information
-        events.forEach((event) => {
-            event.playerRegistrations?.forEach((player) => {
-                delete player.email;
-                delete player.phone;
-            });
-
-            event.teamRegistrations?.forEach((team) => {
-                delete team.captainEmail;
-                delete team.captainPhone;
-            });
-        });
+        const publicEvents = sanitizePublicPlayers(events);
 
         return res.status(200).json({
             success: true,
-            data: events,
+            data: publicEvents,
         });
+
 
     } catch (error) {
         console.error("Current tournaments error:", error);
@@ -197,21 +214,11 @@ exports.getPastTournaments = async (req, res) => {
             .sort({ year: -1, date: -1 })
             .lean();
 
-        events.forEach((event) => {
-            event.playerRegistrations?.forEach((player) => {
-                delete player.email;
-                delete player.phone;
-            });
-
-            event.teamRegistrations?.forEach((team) => {
-                delete team.captainEmail;
-                delete team.captainPhone;
-            });
-        });
+        const publicEvents = sanitizePublicPlayers(events);
 
         return res.status(200).json({
             success: true,
-            data: events,
+            data: publicEvents,
         });
 
     } catch (error) {
