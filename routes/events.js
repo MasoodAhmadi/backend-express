@@ -10,23 +10,13 @@ const playerPhotoUpload = require("../middleware/playerPhotoUpload");
 // EVENT ROUTES
 // ==========================================
 
-// Get all events
 router.get("/", eventController.getEvents);
-
-// Get event by ID
 router.get("/:id", eventController.getEventById);
 
-// Create event
 router.post("/", eventController.createEvent);
 
-// Update event
-router.patch(
-    "/:id",
-    auth,
-    eventController.updateEvent
-);
+router.patch("/:id", auth, eventController.updateEvent);
 
-// Delete event
 router.delete(
     "/:id",
     auth,
@@ -34,53 +24,91 @@ router.delete(
     eventController.deleteEvent
 );
 
-
 // ==========================================
 // TOURNAMENT ROUTES
 // ==========================================
 
-// Get current tournaments
 router.get(
     "/tournaments/current",
     eventController.getCurrentTournaments
 );
 
-// Get past tournaments
 router.get(
     "/tournaments/past",
     eventController.getPastTournaments
 );
 
-// Update tournament registration status
 router.patch(
     "/:id/tournament/status",
+    auth,
+    superAdmin,
     eventController.updateTournamentStatus
 );
-
 
 // ==========================================
 // TOURNAMENT PLAYER REGISTRATION
 // ==========================================
 
-// Register player with optional photo
 router.post(
     "/:id/register/player",
     playerPhotoUpload.single("photo"),
     eventController.registerEventPlayer
 );
 
+// Update registered tournament player
+router.patch(
+    "/:id/players/:playerId",
+    auth,
+    superAdmin,
+    eventController.updateEventPlayer
+);
+
+// Delete registered tournament player
+router.delete(
+    "/:id/players/:playerId",
+    auth,
+    superAdmin,
+    eventController.deleteEventPlayer
+);
+
+// Approve or reject registered tournament player
+router.patch(
+    "/:id/players/:playerId/status",
+    auth,
+    superAdmin,
+    eventController.updateEventPlayerStatus
+);
+
+router.patch(
+    "/:id/players/:playerId",
+    auth,
+    superAdmin,
+    eventController.updateEventPlayer
+);
+
+router.delete(
+    "/:id/players/:playerId",
+    auth,
+    superAdmin,
+    eventController.deleteEventPlayer
+);
+
+router.patch(
+    "/:id/players/:playerId/status",
+    auth,
+    superAdmin,
+    eventController.updateEventPlayerStatus
+);
 
 // ==========================================
 // TOURNAMENT TEAM REGISTRATION
 // ==========================================
 
-// Register team
 router.post(
     "/:id/register/team",
     eventController.registerEventTeam
 );
 
-// Update registered team
 router.patch(
     "/:id/teams/:teamId",
     auth,
@@ -88,7 +116,6 @@ router.patch(
     eventController.updateEventTeam
 );
 
-// Delete registered team
 router.delete(
     "/:id/teams/:teamId",
     auth,
@@ -96,7 +123,6 @@ router.delete(
     eventController.deleteEventTeam
 );
 
-// Approve or reject registered team
 router.patch(
     "/:id/teams/:teamId/status",
     auth,
