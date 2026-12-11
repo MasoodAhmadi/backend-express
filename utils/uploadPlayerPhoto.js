@@ -1,10 +1,9 @@
-
-const cloudinary = require("../config/cloudinary");
 const { Readable } = require("stream");
+const { cloudinary_js_config } = require("../config/cloudinary");
 
 const uploadPlayerPhoto = (buffer, registrationId) => {
     return new Promise((resolve, reject) => {
-        const stream = cloudinary.uploader.upload_stream(
+        const stream = cloudinary_js_config.uploader.upload_stream(
             {
                 folder: "shpageeza",
                 public_id: `player-${registrationId}`,
