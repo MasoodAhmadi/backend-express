@@ -4,6 +4,8 @@ const router = express.Router();
 
 const eventController = require("../controllers/eventController");
 const { auth, superAdmin } = require("../middleware/auth");
+const uploadPlayerPhoto = require("../middleware/playerPhotoUpload");
+const playerPhotoController = require("../controllers/playerPhotoController");
 
 // Get events
 router.get("/", eventController.getEvents);
@@ -50,6 +52,30 @@ router.patch(
 
 // Update tournament status
 router.patch("/:id/tournament/status", eventController.updateTournamentStatus);
+
+
+// Get photos for registered players
+router.get(
+    "/:id/player-photos",
+    playerPhotoController.getPlayerPhotos
+);
+
+// Upload or replace a player's photo (admin only)
+router.post(
+    "/:id/player-photos/:registrationId",
+    auth,
+    superAdmin,
+    uploadPlayerPhoto.single("photo"),
+    playerPhotoController.uploadPlayerPhoto
+);
+
+// Delete a player's photo (admin only)
+router.delete(
+    "/:id/player-photos/:registrationId",
+    auth,
+    superAdmin,
+    playerPhotoController.deletePlayerPhoto
+);
 
 // Get event by ID
 router.get("/:id", eventController.getEventById);
