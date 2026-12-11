@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const connectDB = require("../lib/db");
 const Event = require("../models/Event");
+const uploadPlayerPhoto = require("../utils/uploadPlayerPhoto");
 
 const PUBLIC_PLAYER_FIELDS =
     "name jerseyNumber city role photo age battingStyle bowlingStyle matches runs wickets centuries description status";
@@ -223,11 +224,13 @@ exports.getPastTournaments = async (req, res) => {
     }
 };
 
+
 exports.registerEventPlayer = async (req, res) => {
     try {
         await connectDB();
 
         const { id } = req.params;
+
         const {
             name,
             email,
@@ -235,8 +238,9 @@ exports.registerEventPlayer = async (req, res) => {
             city,
             role,
             jerseyNumber,
-        } = req.body;
+        } = req.body || {};
 
+        // Validate tournament ID
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return res.status(400).json({
                 success: false,
@@ -244,7 +248,14 @@ exports.registerEventPlayer = async (req, res) => {
             });
         }
 
-        if (!name || !email || !phone || !city || !role) {
+        // Validate required player details
+        if (
+            !name?.trim() ||
+            !email?.trim() ||
+            !phone?.trim() ||
+            !city?.trim() ||
+            !role?.trim()
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Please provide all required player details",
@@ -260,6 +271,7 @@ exports.registerEventPlayer = async (req, res) => {
             });
         }
 
+        // Check registration status
         if (
             event.status === "completed" ||
             event.status === "cancelled" ||
@@ -271,8 +283,9 @@ exports.registerEventPlayer = async (req, res) => {
             });
         }
 
-        const normalizedEmail = email.toLowerCase().trim();
+        const normalizedEmail = email.trim().toLowerCase();
 
+        // Prevent duplicate registration
         const alreadyRegistered = event.playerRegistrations.some(
             (player) => player.email === normalizedEmail
         );
@@ -284,38 +297,45 @@ exports.registerEventPlayer = async (req, res) => {
             });
         }
 
+        // Create player registration
         event.playerRegistrations.push({
-            name,
+            name: name.trim(),
             email: normalizedEmail,
-            phone,
-            city,
-            role,
-            jerseyNumber,
+            phone: phone.trim(),
+            city: city.trim(),
+            role: role.trim(),
+            jerseyNumber:
+                jerseyNumber === "" || jerseyNumber == null
+                    ? null
+                    : Number(jerseyNumber),
             status: "Pending",
+            photo: "",
         });
 
-        const registration = event.playerRegistrations[
+        const registration =
+            event.playerRegistrations[
             event.playerRegistrations.length - 1
-        ];
+            ];
 
+        // Save registration first to ensure it exists
+        await event.save();
+
+        // Upload photo only when player selects one
         if (req.file) {
-            const result = await uploadPlayerPhoto(
+            const uploadResult = await uploadPlayerPhoto(
                 req.file.buffer,
                 registration._id.toString()
             );
 
-            // Store the Cloudinary URL on the registration.
-            registration.set("photo", result.secure_url);
-        }
+            registration.photo = uploadResult.secure_url;
 
-        await event.save();
+            await event.save();
+        }
 
         return res.status(201).json({
             success: true,
             message: "Player registered successfully",
-            data: event.playerRegistrations[
-                event.playerRegistrations.length - 1
-            ],
+            data: registration,
         });
 
     } catch (error) {
@@ -323,7 +343,7 @@ exports.registerEventPlayer = async (req, res) => {
 
         return res.status(500).json({
             success: false,
-            message: error.message,
+            message: error.message || "Player registration failed",
         });
     }
 };
